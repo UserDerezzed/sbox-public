@@ -44,4 +44,37 @@
 		<None Include="..\..\..\game\bin\osxarm64\libvulkan_kosmickrisp.dylib" Link="libvulkan_kosmickrisp.dylib" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="Exists('..\..\..\game\bin\osxarm64\libvulkan_kosmickrisp.dylib')" />
 	</ItemGroup>
 
+	<!-- The Metal build of Borealis.Vulkan (-p:GpuBackend=Metal) has no Vulkan objects, allocator or counters for these to test -->
+	<PropertyGroup Condition="'$(GpuBackend)' == 'Metal'">
+		<DefineConstants>$(DefineConstants);BOREALIS_METAL</DefineConstants>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(GpuBackend)' == 'Metal'">
+		<Compile Remove="DeviceLostTests.cs" />
+		<Compile Remove="GpuCounterTests.cs" />
+		<Compile Remove="LayoutPlanTests.cs" />
+		<Compile Remove="LayoutTests.cs" />
+		<Compile Remove="MemoryAllocatorTests.cs" />
+		<Compile Remove="PacedFreeTests.cs" />
+		<Compile Remove="AddressBindingTests.cs" />
+		<Compile Remove="MarkerTests.cs" />
+		<Compile Remove="PipelineLayoutRaceTests.cs" />
+		<Compile Remove="MemoryBlockTests.cs" />
+		<Compile Remove="MemoryTypeTests.cs" />
+		<Compile Remove="RelocationTests.cs" />
+		<Compile Remove="SdlWindowTests.cs" />
+		<Compile Remove="TemporalUpscalerTests.cs" />
+		<Compile Remove="UploadPageTests.cs" />
+		<Compile Remove="ValidationMessageTests.cs" />
+		<Compile Remove="VkCheckTests.cs" />
+		<Compile Remove="PipelineLibraryTests.cs" />
+		<Compile Remove="BindlessBufferTests.cs" />
+		<Compile Remove="MaterialConstantRetireTests.cs" />
+		<Compile Remove="ReplacementTimingTests.cs" />
+		<Compile Remove="HangWatchTests.cs" />
+		<Compile Remove="CrashReportTests.cs" />
+		<Compile Remove="TextureStreamingTests.cs" />
+		<Compile Remove="MemoryCounterTests.cs" />
+	</ItemGroup>
+
 </Project>

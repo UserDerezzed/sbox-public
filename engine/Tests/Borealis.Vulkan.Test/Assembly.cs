@@ -21,6 +21,8 @@ public class GpuTestAssembly
 	public static void Initialize( TestContext context )
 	{
 		// Publish the loader's global entry points before any parallel tests open devices.
+#if !BOREALIS_METAL
 		if ( Device.IsSupported ) VkGlobal.Load();
+#endif
 	}
 }

@@ -16,6 +16,7 @@ public class DeviceTests : GpuTest
 {
 	TextureHandle Target( int width, int height ) => Device.CreateTexture( TextureInfo.RenderTarget( width, height, Format.RGBA8Unorm, name: "Target" ) );
 
+#if !BOREALIS_METAL // a Vulkan internal the Metal device doesn't have
 	/// <summary>
 	/// Binding a slot again with the bindings it last wrote binds that set again; other bindings write another, as does
 	/// everything with the reuse off.
@@ -45,6 +46,7 @@ public class DeviceTests : GpuTest
 		for ( int round = 0; round < 10; round++ ) TakeAndGiveBack( 4 );
 		Assert.AreEqual( madeTaking, Device.DescriptorPoolsMadeTaking, "taken from the spares, not made where asked" );
 	}
+#endif
 
 	/// <summary>
 	/// The device lists its live textures with their descriptions and memory (the editor's GPU resource viewer): a new one
@@ -151,6 +153,7 @@ public class DeviceTests : GpuTest
 		Assert.AreEqual( ((byte)0, (byte)0, (byte)255, (byte)255), Pixel( ReadBack( other, ImageLayout.ColorTarget ), 64, 10, 10 ) );
 	}
 
+#if !BOREALIS_METAL // a Vulkan internal the Metal device doesn't have
 	/// <summary>
 	/// A scope's render area is the smallest of its targets, resolve targets included (a depth or resolve target a size behind
 	/// its colour target while a view is resized); scissors and depth clears are cut to it at both ends, so a negative origin
@@ -198,6 +201,7 @@ public class DeviceTests : GpuTest
 		Device.Destroy( multisampled );
 		Device.Destroy( resolve );
 	}
+#endif
 
 	/// <summary>
 	/// A dispatch of a negative count or past the device's group limit throws before it's recorded: Vulkan would read a
@@ -626,6 +630,7 @@ public class DeviceTests : GpuTest
 		Assert.AreNotEqual( clear, right, "the pattern cube is drawn" );
 	}
 
+#if !BOREALIS_METAL // a Vulkan internal the Metal device doesn't have
 	[TestMethod]
 	public void DrawAndDispatchSharePartialPushConstantsAcrossBindPoints()
 	{
@@ -677,6 +682,7 @@ public class DeviceTests : GpuTest
 		Assert.AreEqual( (byte)255, Pixel( graphicsPixels, size, size / 2, size / 2 ).A, "graphics read the scale pushed against compute" );
 		Assert.AreEqual( (byte)0, Pixel( graphicsPixels, size, 0, 0 ).A, "graphics kept the rest of its push constants" );
 	}
+#endif
 
 	/// <summary>
 	/// Compute writes a texture through the bindless storage table, and the texture reads back as written.
@@ -754,6 +760,7 @@ public class DeviceTests : GpuTest
 		Assert.IsTrue( MemoryMarshal.Cast<byte, uint>( Device.Map( readback ) ).ToArray().All( v => v == 0xC0FFEE ) );
 	}
 
+#if !BOREALIS_METAL // a Vulkan internal the Metal device doesn't have
 	/// <summary>
 	/// A compute shader on the async compute queue writes a texture; once the CPU has seen that work complete, a graphics
 	/// list still waits for its sync point (the queue's semaphore makes the writes available to the other queue, which the CPU
@@ -815,6 +822,7 @@ public class DeviceTests : GpuTest
 		Device.Destroy( written );
 		Device.Destroy( reference );
 	}
+#endif
 
 	/// <summary>
 	/// Barriers on the async compute queue that name graphics stages and accesses (a texture sampled by pixel and compute
@@ -1255,6 +1263,7 @@ public class DeviceTests : GpuTest
 		}
 	}
 
+#if !BOREALIS_METAL // a Vulkan internal the Metal device doesn't have
 	/// <summary>
 	/// With validation (the option; the layer needn't be there), a submitted barrier whose old layout isn't where the lists submitted before left the texture is
 	/// reported: its old layout was taken when it was recorded, which a list recorded beside another can get wrong.
@@ -1276,6 +1285,7 @@ public class DeviceTests : GpuTest
 		CollectionAssert.Contains( TakeValidationErrors(), "Borealis.Vulkan.BarrierOldLayout" );
 		Assert.AreEqual( ImageLayout.ShaderRead, Device.LayoutOf( texture ) );
 	}
+#endif
 
 	/// <summary>
 	/// A frame is complete once it has closed and the GPU has finished what was submitted up to then; the current frame never
@@ -1356,6 +1366,7 @@ public class DeviceTests : GpuTest
 		CollectionAssert.AreEqual( new[] { true, true, true, true, true }, reached );
 	}
 
+#if !BOREALIS_METAL // the Vulkan queue's HandleLock: Metal presents on a queue of its own
 	/// <summary>
 	/// A frame starts while another thread presents on the graphics queue (the swap chain's present thread holding the queue
 	/// for <c>vkQueuePresentKHR</c>): with nothing held to submit, the frame switch only keeps the queue's books and doesn't
@@ -1399,4 +1410,5 @@ public class DeviceTests : GpuTest
 			presenter.Join();
 		}
 	}
+#endif
 }
