@@ -84,18 +84,7 @@ internal sealed partial class GameWindow : IDisposable
 
 	void AttachSwapChain( VideoMode mode )
 	{
-		if ( RenderBackend.Default is BorealisVulkanRenderBackend device )
-		{
-			borealis = new BorealisVulkanWindow( device, window.Handle, mode.VSync ) { Samples = SampleCount( mode.Multisample ) };
-
-			// Scene changes are written at the sync point, unless the game runs serially
-			// and a frame's drawing runs on the render thread while the main thread records the next one
-			if ( BorealisVulkanFrameThread.Enabled )
-			{
-				Rendering.RenderSync.DeferWrites = true;
-				Rendering.RenderSync.Overlapping = BorealisVulkanFrameThread.Draws;
-			}
-		}
+		MakeSwapChain( mode );
 
 		// Without Borealis.Vulkan nothing draws into the window
 		GameWindowNative.Attach( window.Handle, default );
@@ -103,10 +92,36 @@ internal sealed partial class GameWindow : IDisposable
 		WarnIfFailed( Sdl.StartTextInput( window.Handle ) );
 	}
 
+	/// <summary>
+	/// Give the window its Borealis.Vulkan swap chain, once that's the render backend; nothing if it has one. A window
+	/// attached before graphics started gets it later, from <see cref="CompleteStartup"/>.
+	/// </summary>
+	void MakeSwapChain( VideoMode mode )
+	{
+		if ( borealis is not null || RenderBackend.Default is not BorealisVulkanRenderBackend device ) return;
+
+		borealis = new BorealisVulkanWindow( device, window.Handle, mode.VSync ) { Samples = SampleCount( mode.Multisample ) };
+
+		// Scene changes are written at the sync point, unless the game runs serially
+		// and a frame's drawing runs on the render thread while the main thread records the next one
+		if ( BorealisVulkanFrameThread.Enabled )
+		{
+			Rendering.RenderSync.DeferWrites = true;
+			Rendering.RenderSync.Overlapping = BorealisVulkanFrameThread.Draws;
+		}
+	}
+
 	/// <summary>Promote the splash's window to the main swapchain. Must run before the first frame.</summary>
 	internal void CompleteStartup()
 	{
-		if ( startupWindow is not { } splash ) return;
+		if ( startupWindow is not { } splash )
+		{
+			// A splash that couldn't hand its window over (no software framebuffer, as on macOS) left the constructor to
+			// attach a fresh one during PreInit, before graphics started: that window gets its swap chain now
+			if ( attached && borealis is null ) MakeSwapChain( startupVideoMode );
+			return;
+		}
+
 		ThreadSafe.AssertIsMainThread();
 
 		startupFinished = true;
